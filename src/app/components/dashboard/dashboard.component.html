@@ -1,0 +1,25 @@
+<div class="container">
+  <div class="dashboard">
+    <h1>Welcome to Context Playground</h1>
+    <p>This is an Angular application with server-side control capabilities.</p>
+
+    <div class="status-card" [class.online]="serverStatus === 'Online'" [class.offline]="serverStatus === 'Offline'">
+      <h2>Server Status</h2>
+      <p class="status">{{ serverStatus }}</p>
+      <p class="message">{{ statusMessage }}</p>
+      <button class="btn btn-primary" (click)="checkServerStatus()">Refresh Status</button>
+    </div>
+
+    <div class="features">
+      <h2>Features</h2>
+      <ul>
+        <li>✓ Angular 17+ Frontend</li>
+        <li>✓ Node.js/Express Backend</li>
+        <li>✓ RESTful API Integration</li>
+        <li>✓ CORS Enabled</li>
+        <li>✓ Type-safe Services</li>
+        <li>✓ Routing & Navigation</li>
+      </ul>
+    </div>
+  </div>
+</div>

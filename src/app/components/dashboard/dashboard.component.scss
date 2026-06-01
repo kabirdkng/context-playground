@@ -1,0 +1,80 @@
+.dashboard {
+  background-color: white;
+  border-radius: 8px;
+  padding: 32px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+
+  h1 {
+    color: #333;
+    margin-bottom: 16px;
+    font-size: 28px;
+  }
+
+  > p {
+    color: #666;
+    margin-bottom: 32px;
+    font-size: 16px;
+  }
+}
+
+.status-card {
+  background-color: #f8f9fa;
+  border-radius: 8px;
+  padding: 24px;
+  margin-bottom: 32px;
+  border-left: 4px solid #ffc107;
+
+  &.online {
+    border-left-color: #28a745;
+    background-color: #d4edda;
+  }
+
+  &.offline {
+    border-left-color: #dc3545;
+    background-color: #f8d7da;
+  }
+
+  h2 {
+    margin-top: 0;
+    margin-bottom: 16px;
+    font-size: 18px;
+  }
+
+  .status {
+    font-size: 20px;
+    font-weight: bold;
+    margin: 8px 0;
+    color: #333;
+  }
+
+  .message {
+    color: #666;
+    margin: 8px 0 16px 0;
+  }
+
+  .btn {
+    margin-top: 8px;
+  }
+}
+
+.features {
+  h2 {
+    margin-top: 0;
+    margin-bottom: 16px;
+    font-size: 18px;
+  }
+
+  ul {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+
+    li {
+      padding: 12px;
+      background-color: #f8f9fa;
+      border-radius: 4px;
+      color: #666;
+    }
+  }
+}

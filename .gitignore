@@ -1,0 +1,39 @@
+# Angular
+dist/
+out-tsc/
+src/favicon.ico
+.angular/
+
+# Node
+node_modules/
+npm-debug.log
+yarn-error.log
+package-lock.json
+yarn.lock
+
+# IDEs
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Environment
+.env
+.env.local
+.env.production
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Misc
+.cache/
+.eslintcache
+*.log
+
+# Production
+dist/
+build/
