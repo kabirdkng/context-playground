@@ -1,81 +1,202 @@
-# Context Playground — Developer Brief
+# Angular Application with Server-Side Control
 
-## What Is It?
+A full-stack web application built with Angular 17+ frontend and Node.js/Express backend.
 
-Upload documents, ask questions, get AI answers.
-
-The app searches your uploaded docs for relevant sections and sends them to an AI.
-Users can tweak how that search works and see how it affects the answers.
-
----
-
-## How It Works
+## Project Structure
 
 ```
-1. User uploads a PDF or Word file
-2. App splits it into small chunks and indexes them
-3. User asks a question
-4. App finds the most relevant chunks
-5. Chunks + question are sent to AI
-6. AI returns an answer
+├── src/                           # Angular frontend source
+│   ├── app/
+│   │   ├── components/           # Angular components
+│   │   │   ├── dashboard/        # Dashboard component
+│   │   │   └── data-list/        # Data management component
+│   │   ├── services/             # Angular services
+│   │   │   └── api.service.ts   # API communication service
+│   │   ├── app.component.*       # Root component
+│   │   ├── app.module.ts         # App module
+│   │   └── app-routing.module.ts # Routing configuration
+│   ├── styles.scss              # Global styles
+│   └── main.ts                   # Angular bootstrap file
+├── server/
+│   └── index.js                  # Express server
+├── angular.json                  # Angular CLI configuration
+├── tsconfig.json                 # TypeScript configuration
+├── package.json                  # Dependencies & scripts
+└── README.md                     # This file
 ```
 
-That's it. Everything else in the app is just experimenting with step 4.
+## Features
 
----
+- **Angular 17+**: Modern frontend framework with TypeScript
+- **Node.js + Express**: Backend API server
+- **CORS Enabled**: Cross-origin resource sharing configured
+- **RESTful API**: Full CRUD operations on backend
+- **Type-Safe Services**: Angular services with typed API responses
+- **Component-Based UI**: Modular and reusable components
+- **Form Validation**: Client-side form validation
+- **Responsive Design**: Mobile-friendly UI with SCSS styling
 
-## What Users Can Experiment With
+## Installation
 
-- **Chunk size** — smaller chunks are more precise, larger chunks have more context
-- **Top-K** — how many chunks to send to the AI (3 vs 5 vs 10)
-- **Memory** — does the AI remember previous messages or start fresh each time
+### Prerequisites
 
-Users can compare results side by side and see what works best.
+- Node.js (v18 or higher)
+- npm (v9 or higher)
 
----
+### Setup
 
-## Tech Stack
+1. **Install dependencies:**
+   ```bash
+   npm install
+   ```
 
-| Layer | Tech |
-|---|---|
-| Frontend | Next.js + TypeScript + Tailwind CSS + ShadCN UI |
-| Backend | NestJS (Node.js + TypeScript) |
-| Database | PostgreSQL + pgvector |
-| File Parsing | pdf-parse, mammoth |
-| AI | Anthropic / OpenAI API |
-| Storage | Local filesystem / MinIO |
+2. **Install Angular CLI globally (optional):**
+   ```bash
+   npm install -g @angular/cli
+   ```
 
----
+## Development
 
-## Coming from .NET / PHP
+### Start Both Frontend & Backend
 
-- **NestJS** is basically ASP.NET Core — Controllers, Services, Modules, same idea
-- **TypeScript** is like C# but for JavaScript — types, interfaces, async/await all work the same
-- **npm** is your NuGet / Composer
-- **pgvector** is a Postgres extension for AI search — only new thing, just a special column type
+Run the development server with both Angular frontend and Express backend:
 
----
+```bash
+npm start
+```
 
-## New Concepts (Only 2 That Matter)
+This command runs:
+- Angular dev server: http://localhost:4200
+- Express API server: http://localhost:3000
 
-**Chunking** — instead of storing a whole document, split it into paragraphs or sections.
-Each chunk is stored and searched independently.
+### Start Only Backend
 
-**Embeddings + Vector Search** — instead of `LIKE '%keyword%'`, text is converted to numbers
-and searched by meaning. pgvector handles this inside Postgres, nothing exotic.
+```bash
+npm run dev:server
+```
 
----
+Server will run on http://localhost:3000
 
-## Build Order
+### Start Only Frontend
 
-1. File upload + text extraction
-2. Split text into chunks, store in DB
-3. Generate embeddings, store as vectors
-4. Search chunks by question
-5. Send results to AI, return answer
-6. Build the UI on top
+```bash
+ng serve
+```
 
----
+Frontend will run on http://localhost:4200
 
-> Simple rule: get a basic upload → search → answer flow working first.
-> Add the experiment controls after that baseline is solid.
+## API Endpoints
+
+### Status & Health
+
+- **GET** `/api/status` - Get server status
+- **GET** `/health` - Health check endpoint
+
+### Data Management
+
+- **GET** `/api/data` - Get all data items
+- **GET** `/api/data/:id` - Get specific item
+- **POST** `/api/data` - Create new item
+  ```json
+  {
+    "name": "Item Name",
+    "description": "Item description"
+  }
+  ```
+- **PUT** `/api/data/:id` - Update item
+  ```json
+  {
+    "name": "Updated Name",
+    "description": "Updated description"
+  }
+  ```
+- **DELETE** `/api/data/:id` - Delete item
+
+## Building for Production
+
+### Build Angular App
+
+```bash
+npm run build
+```
+
+Output will be in `dist/context-playground/`
+
+### Production Considerations
+
+- Replace in-memory data store with a real database
+- Implement authentication & authorization
+- Add error handling and logging
+- Set up environment variables
+- Configure HTTPS
+- Implement rate limiting
+- Add request validation middleware
+
+## Testing
+
+Run unit tests:
+
+```bash
+ng test
+```
+
+## Usage
+
+1. Navigate to http://localhost:4200
+2. View dashboard with server status
+3. Go to "Data" section to manage items
+4. Create, edit, and delete data items
+5. Data persists in the backend server
+
+## Technologies Used
+
+- **Frontend**: Angular 17+, TypeScript, SCSS, RxJS
+- **Backend**: Node.js, Express.js
+- **Communication**: HTTP/REST, CORS
+- **Build Tools**: Angular CLI, Webpack
+- **Package Manager**: npm
+
+## Environment Configuration
+
+Create a `.env` file in the root directory for production settings:
+
+```
+PORT=3000
+NODE_ENV=production
+ANGULAR_PORT=4200
+```
+
+## Troubleshooting
+
+### CORS Errors
+- Ensure both servers are running
+- Check that Angular is on localhost:4200
+- Verify server is on localhost:3000
+
+### Port Already in Use
+- Change ports in server configuration
+- Or kill existing processes on those ports
+
+### Dependencies Installation Fails
+- Clear npm cache: `npm cache clean --force`
+- Delete node_modules: `rm -rf node_modules`
+- Reinstall: `npm install`
+
+## Next Steps
+
+1. **Database Integration**: Add MongoDB, PostgreSQL, or SQLite
+2. **Authentication**: Implement JWT or OAuth
+3. **Real-time Updates**: Add WebSocket support
+4. **File Upload**: Implement file handling
+5. **Advanced Forms**: Add dynamic form generation
+6. **State Management**: Integrate NgRx or Akita
+7. **Testing**: Add Jasmine/Karma tests
+8. **Deployment**: Deploy to AWS, Vercel, Heroku, etc.
+
+## License
+
+See LICENSE file for details.
+
+## Support
+
+For issues and questions, please refer to the documentation or create an issue in the repository.
