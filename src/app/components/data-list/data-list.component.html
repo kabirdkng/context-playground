@@ -1,68 +1,283 @@
 <div class="container">
-  <div class="data-list">
-    <div class="header">
-      <h1>Data Management</h1>
-      <button class="btn btn-primary" (click)="toggleForm()">
-        {{ showForm ? 'Close Form' : 'Add New Item' }}
-      </button>
-    </div>
-
-    <div *ngIf="showForm" class="form-section">
-      <h2>{{ editingId ? 'Edit Item' : 'Create New Item' }}</h2>
-      <form [formGroup]="form" (ngSubmit)="onSubmit()">
-        <div class="form-group">
-          <label for="name">Name</label>
-          <input 
-            type="text" 
-            id="name" 
-            formControlName="name" 
-            placeholder="Enter item name"
-            class="form-control">
-          <span *ngIf="form.get('name')?.invalid && form.get('name')?.touched" class="error">
-            Name is required and must be at least 3 characters
-          </span>
+  <div class="lab-shell">
+    <div class="lab-column lab-column-primary">
+      <section class="panel upload-panel">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Phase A to D</p>
+            <h1>Document Lab</h1>
+            <p class="section-copy">Upload raw source files, keep local control of parsing, and move each document into an indexed state before asking questions.</p>
+          </div>
         </div>
 
-        <div class="form-group">
-          <label for="description">Description</label>
-          <textarea 
-            id="description" 
-            formControlName="description"
-            placeholder="Enter item description"
-            class="form-control"
-            rows="4"></textarea>
-          <span *ngIf="form.get('description')?.invalid && form.get('description')?.touched" class="error">
-            Description is required and must be at least 10 characters
-          </span>
-        </div>
-
-        <div class="form-actions">
-          <button type="submit" class="btn btn-primary" [disabled]="form.invalid">
-            {{ editingId ? 'Update' : 'Create' }}
-          </button>
-          <button type="button" class="btn btn-secondary" (click)="resetForm()">
-            Cancel
+        <div class="upload-row">
+          <label class="file-input">
+            <span>Choose PDF or DOCX</span>
+            <input type="file" accept=".pdf,.docx" (change)="onFileChange($event)">
+          </label>
+          <button class="btn btn-primary" (click)="uploadDocument()" [disabled]="isUploading">
+            {{ isUploading ? 'Uploading…' : 'Upload Document' }}
           </button>
         </div>
-      </form>
-    </div>
+        <p class="error" *ngIf="uploadError">{{ uploadError }}</p>
+        <p class="empty-hint" *ngIf="!isLoading && documents.length === 0">Start with a PDF or DOCX to create your first local retrieval index.</p>
 
-    <div *ngIf="isLoading" class="loading">Loading...</div>
-
-    <div *ngIf="!isLoading && dataItems.length === 0" class="empty-state">
-      <p>No data items yet. Create one to get started!</p>
-    </div>
-
-    <div *ngIf="!isLoading && dataItems.length > 0" class="items-grid">
-      <div *ngFor="let item of dataItems" class="item-card">
-        <h3>{{ item.name }}</h3>
-        <p>{{ item.description }}</p>
-        <small class="created-at">Created: {{ item.createdAt | date:'short' }}</small>
-        <div class="actions">
-          <button class="btn btn-sm" (click)="editItem(item)">Edit</button>
-          <button class="btn btn-sm btn-danger" (click)="deleteItem(item.id)">Delete</button>
+        <div class="document-grid">
+          <button
+            type="button"
+            class="document-card"
+            *ngFor="let document of documents; trackBy: trackDocument"
+            [class.active]="selectedDocument?.id === document.id"
+            (click)="selectDocument(document.id)">
+            <div class="document-card-header">
+              <label class="document-selector" (click)="$event.stopPropagation()">
+                <input
+                  type="checkbox"
+                  [checked]="isDocumentSelected(document.id)"
+                  (change)="toggleDocumentSelection(document.id, $event)">
+                <span>Use in QA</span>
+              </label>
+              <span class="status-pill">{{ document.status }}</span>
+            </div>
+            <strong>{{ document.originalName }}</strong>
+            <span>{{ document.chunkCount }} chunks ready for retrieval</span>
+            <small *ngIf="document.updatedAt">Updated {{ document.updatedAt | date:'short' }}</small>
+          </button>
         </div>
-      </div>
+        <div *ngIf="isLoading" class="loading">Loading documents…</div>
+      </section>
+
+      <section class="panel detail-panel" *ngIf="selectedDocument as document">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Selected Document</p>
+            <h2>{{ document.originalName }}</h2>
+            <p class="section-copy">Inspect the extracted preview and early chunks before trusting downstream retrieval quality.</p>
+          </div>
+          <span class="badge">{{ document.status }}</span>
+        </div>
+        <p class="preview">{{ document.preview }}</p>
+        <div class="detail-metrics">
+          <span>{{ document.normalizedTextLength }} chars</span>
+          <span>{{ document.chunkCount }} chunks</span>
+          <span *ngIf="document.indexedAt">Indexed {{ document.indexedAt | date:'short' }}</span>
+        </div>
+        <div class="chunk-list" *ngIf="document.chunks.length > 0">
+          <article *ngFor="let chunk of document.chunks | slice:0:6">
+            <header>Chunk {{ chunk.chunkIndex }}</header>
+            <p>{{ chunk.content }}</p>
+          </article>
+        </div>
+        <p class="empty-hint" *ngIf="document.chunks.length === 0">No chunks yet. Index this document to generate searchable evidence.</p>
+      </section>
+
+      <section class="panel results-panel" *ngIf="latestAnswer as answer">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Grounded Answer</p>
+            <h2>QA Result</h2>
+            <p class="section-copy">The answer body is assembled only from retrieved document evidence and paired with chunk citations.</p>
+          </div>
+          <span class="badge">{{ formatConfidence(answer.confidence) }}</span>
+        </div>
+        <p class="answer-body">{{ answer.answer }}</p>
+        <div class="metrics-row">
+          <span *ngIf="answer.provider">Provider {{ answer.provider }}</span>
+          <span>{{ answer.metrics.latencyMs }} ms</span>
+          <span>{{ answer.metrics.promptTokensEstimate }} prompt tokens</span>
+          <span>{{ answer.metrics.completionTokensEstimate }} completion tokens</span>
+        </div>
+        <div class="citation-list">
+          <article *ngFor="let citation of answer.citations">
+            <header>Chunk {{ citation.chunkIndex }}</header>
+            <p>{{ citation.snippet }}</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="panel results-panel results-placeholder" *ngIf="showAnswerPlaceholder">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Grounded Answer</p>
+            <h2>QA Result</h2>
+            <p class="section-copy">Ask a question against the selected document to inspect a grounded answer with chunk citations.</p>
+          </div>
+        </div>
+        <p class="placeholder-copy">This panel will show the grounded answer, confidence, and source chunks after the QA run completes.</p>
+      </section>
+
+      <section class="panel results-panel" *ngIf="latestAgentAnswer as agentAnswer">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Agent Trace</p>
+            <h2>Tool-Orchestrated Answer</h2>
+            <p class="section-copy">Review how the orchestration loop gathered evidence before it produced the final answer.</p>
+          </div>
+          <span class="badge">{{ formatConfidence(agentAnswer.confidence) }}</span>
+        </div>
+        <p class="answer-body">{{ agentAnswer.answer }}</p>
+        <div class="metrics-row" *ngIf="agentAnswer.provider">
+          <span>Provider {{ agentAnswer.provider }}</span>
+          <span>{{ agentAnswer.metrics.latencyMs }} ms</span>
+        </div>
+        <div class="trace-list" *ngIf="agentAnswer.toolTrace?.length">
+          <article *ngFor="let step of agentAnswer.toolTrace">
+            <header>{{ step.stepIndex + 1 }}. {{ step.toolName }}</header>
+            <div class="trace-columns">
+              <div>
+                <strong>Input</strong>
+                <p *ngFor="let entry of asEntries(step.input)">{{ entry.key }}: {{ entry.value }}</p>
+              </div>
+              <div>
+                <strong>Output</strong>
+                <p *ngFor="let entry of asEntries(step.output)">{{ entry.key }}: {{ entry.value }}</p>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="panel results-panel results-placeholder" *ngIf="showAgentPlaceholder">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Agent Trace</p>
+            <h2>Tool-Orchestrated Answer</h2>
+            <p class="section-copy">Run agent mode to inspect the tool sequence and see how the answer was assembled.</p>
+          </div>
+        </div>
+        <p class="placeholder-copy">The orchestration trace, inputs, outputs, and final answer will appear here after Run Agent Mode finishes.</p>
+      </section>
+    </div>
+
+    <div class="lab-column lab-column-secondary">
+      <section class="panel config-panel" [formGroup]="form">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Phase C to F</p>
+            <h2>Retrieval Controls</h2>
+            <p class="section-copy">Tune chunking, evidence breadth, and confidence policy before comparing grounded answers or running agent mode.</p>
+            <p class="provider-hint">Answer engine: auto. The app will use Ollama when a local chat model is reachable, otherwise it falls back to extractive grounded answers.</p>
+            <p class="control-context" *ngIf="selectedDocument as document">
+              Active document: <strong>{{ document.originalName }}</strong>
+            </p>
+            <p class="control-context" *ngIf="selectedScopeCount > 0">
+              Question scope: <strong>{{ selectedScopeCount }}</strong> selected, <strong>{{ selectedIndexedDocumentIds.length }}</strong> indexed and ready
+            </p>
+          </div>
+          <div class="control-actions">
+            <button class="btn btn-secondary" (click)="indexSelectedDocument()" [disabled]="!canIndex">
+              {{ isIndexing ? 'Indexing…' : 'Index Selected' }}
+            </button>
+            <button class="btn btn-ghost" (click)="unindexSelectedDocument()" [disabled]="!canUnindex">
+              {{ isUnindexing ? 'Removing Index…' : 'Unindex Selected' }}
+            </button>
+          </div>
+        </div>
+
+        <div class="config-grid">
+          <label>
+            <span>Chunk Size</span>
+            <input type="number" formControlName="chunkSize">
+          </label>
+          <label>
+            <span>Overlap</span>
+            <input type="number" formControlName="overlap">
+          </label>
+          <label>
+            <span>Top K</span>
+            <input type="number" formControlName="topK">
+          </label>
+          <label>
+            <span>Keyword Boost</span>
+            <input type="number" step="0.05" formControlName="keywordBoost">
+          </label>
+          <label>
+            <span>Confidence Threshold</span>
+            <input type="number" step="0.01" formControlName="confidenceThreshold">
+          </label>
+          <label class="toggle-row">
+            <span>Prefer Ollama</span>
+            <input type="checkbox" formControlName="preferOllama">
+          </label>
+        </div>
+
+        <label class="question-field">
+          <span>Question</span>
+          <textarea rows="4" formControlName="question" placeholder="Ask a grounded question across the selected documents"></textarea>
+        </label>
+
+        <div class="compare-card">
+          <div>
+            <p class="eyebrow">Variant Setup</p>
+            <h3>Comparison Variant</h3>
+            <p class="section-copy">The baseline run uses the main controls above. This variant lets you test a wider or tighter retrieval shape side by side.</p>
+          </div>
+
+          <div class="config-grid compare-grid">
+            <label>
+              <span>Variant Chunk Size</span>
+              <input type="number" formControlName="compareChunkSize">
+            </label>
+            <label>
+              <span>Variant Top K</span>
+              <input type="number" formControlName="compareTopK">
+            </label>
+          </div>
+        </div>
+
+        <div class="actions-row">
+          <button class="btn btn-primary" (click)="askQuestion()" [disabled]="!canAsk">
+            {{ isAnswering ? 'Asking…' : 'Ask Grounded QA' }}
+          </button>
+          <button class="btn btn-secondary" (click)="runComparison()" [disabled]="!canCompare">
+            {{ isRunningExperiment ? 'Comparing…' : 'Compare Runs' }}
+          </button>
+          <button class="btn btn-accent" (click)="runAgentMode()" [disabled]="!canRunAgent">
+            {{ isRunningAgent ? 'Tracing…' : 'Run Agent Mode' }}
+          </button>
+        </div>
+        <p class="error" *ngIf="questionError">{{ questionError }}</p>
+        <p class="empty-hint" *ngIf="!hasSelectedDocument">Choose a document from the left before indexing, asking, comparing, or tracing.</p>
+        <p class="empty-hint" *ngIf="selectedScopeCount === 0">Check one or more document cards to include them in the QA scope.</p>
+        <p class="empty-hint" *ngIf="selectedScopeCount > 0 && !hasIndexedSelection">Index at least one selected document to enable QA, comparisons, and agent mode. Use Unindex Selected to clear the active document later.</p>
+      </section>
+
+      <section class="panel results-panel" *ngIf="experimentResult as experiment; else experimentPlaceholder">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Experiment Compare</p>
+            <h2>Variant Runs</h2>
+            <p class="section-copy">Use side-by-side variants to decide whether wider context or tighter filters improve relevance faster.</p>
+          </div>
+        </div>
+        <div class="experiment-grid">
+          <article *ngFor="let run of experiment.runs">
+            <header>
+              <strong>{{ run.label }}</strong>
+              <span>{{ formatConfidence(run.result.confidence) }}</span>
+            </header>
+            <div class="result-meta">
+              <small>Chunk {{ formatMetric(run.config['chunkSize']) }}</small>
+              <small>Top K {{ formatMetric(run.config['topK']) }}</small>
+            </div>
+            <p>{{ run.result.answer }}</p>
+            <small>{{ run.result.metrics.latencyMs }} ms</small>
+          </article>
+        </div>
+      </section>
+
+      <ng-template #experimentPlaceholder>
+        <section class="panel results-panel results-placeholder">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Experiment Compare</p>
+              <h2>Variant Runs</h2>
+              <p class="section-copy">Run a comparison to see the baseline and variant answer quality side by side.</p>
+            </div>
+          </div>
+          <p class="placeholder-copy">Baseline and variant runs will appear here with confidence and latency once you use Compare Runs.</p>
+        </section>
+      </ng-template>
     </div>
   </div>
 </div>

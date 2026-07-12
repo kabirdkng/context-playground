@@ -24,6 +24,7 @@ yarn.lock
 .env
 .env.local
 .env.production
+.local/
 
 # OS
 Thumbs.db

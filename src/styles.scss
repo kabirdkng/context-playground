@@ -1,5 +1,18 @@
 /* Global Styles */
 
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Manrope:wght@400;500;600;700&display=swap');
+
+:root {
+  --canvas: #f5ecde;
+  --canvas-alt: #fdf7ef;
+  --ink-strong: #1f1a17;
+  --ink-soft: #5c5249;
+  --accent: #b86a2f;
+  --accent-strong: #7d4316;
+  --forest: #223b2b;
+  --line-soft: rgba(34, 34, 34, 0.14);
+}
+
 * {
   margin: 0;
   padding: 0;
@@ -7,11 +20,14 @@
 }
 
 body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen,
-    Ubuntu, Cantarell, 'Helvetica Neue', sans-serif;
+  font-family: 'Manrope', sans-serif;
   font-size: 14px;
-  color: #333;
-  background-color: #f5f5f5;
+  color: var(--ink-strong);
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at top left, rgba(255, 255, 255, 0.85), transparent 30%),
+    radial-gradient(circle at 85% 18%, rgba(184, 106, 47, 0.12), transparent 22%),
+    linear-gradient(180deg, var(--canvas-alt) 0%, var(--canvas) 100%);
 }
 
 app-root {
@@ -22,23 +38,68 @@ app-root {
 .container {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 0 16px;
+  padding: 0 20px;
 }
 
 .btn {
-  padding: 8px 16px;
-  border: none;
-  border-radius: 4px;
+  padding: 11px 18px;
+  border: 1px solid transparent;
+  border-radius: 999px;
   cursor: pointer;
   font-size: 14px;
+  font-weight: 700;
   transition: all 0.3s ease;
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.62;
+    transform: none;
+  }
 }
 
 .btn-primary {
-  background-color: #007bff;
-  color: white;
+  background-color: var(--accent);
+  color: #fff8f0;
 }
 
 .btn-primary:hover {
-  background-color: #0056b3;
+  background-color: var(--accent-strong);
+}
+
+.btn-secondary {
+  background: transparent;
+  border-color: var(--line-soft);
+  color: var(--ink-strong);
+}
+
+.btn-ghost {
+  background: rgba(255, 255, 255, 0.72);
+  border-color: rgba(184, 106, 47, 0.22);
+  color: var(--accent-strong);
+}
+
+.btn-accent {
+  background: var(--forest);
+  color: #f4f6ef;
+}
+
+.btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+h1,
+h2,
+h3 {
+  font-family: 'Fraunces', serif;
+  font-weight: 700;
+}
+
+a {
+  color: inherit;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
 }

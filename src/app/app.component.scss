@@ -5,10 +5,14 @@
 }
 
 .navbar {
-  background-color: #333;
-  color: white;
-  padding: 16px 0;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  backdrop-filter: blur(18px);
+  background: rgba(255, 248, 236, 0.82);
+  color: var(--ink-strong);
+  padding: 18px 0;
+  border-bottom: 1px solid rgba(34, 34, 34, 0.08);
 
   .container {
     display: flex;
@@ -17,8 +21,18 @@
   }
 
   .brand {
-    font-size: 20px;
-    font-weight: bold;
+    display: grid;
+    gap: 4px;
+
+    span {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    small {
+      color: var(--ink-soft);
+      font-size: 0.82rem;
+    }
   }
 
   .nav-links {
@@ -27,13 +41,14 @@
     gap: 24px;
 
     a {
-      color: white;
+      color: var(--ink-soft);
       text-decoration: none;
-      transition: color 0.3s;
+      transition: color 0.3s, transform 0.3s;
 
       &:hover,
       &.active {
-        color: #007bff;
+        color: var(--ink-strong);
+        transform: translateY(-1px);
       }
     }
   }
@@ -41,14 +56,13 @@
 
 .main-content {
   flex: 1;
-  padding: 32px 0;
+  padding: 40px 0 64px;
 }
 
 .footer {
-  background-color: #f8f9fa;
-  color: #666;
+  background: transparent;
+  color: var(--ink-soft);
   text-align: center;
-  padding: 16px;
-  border-top: 1px solid #ddd;
+  padding: 18px;
   margin-top: auto;
 }

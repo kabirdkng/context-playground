@@ -1,6 +1,6 @@
-# Angular Application with Server-Side Control
+# Context Playground
 
-A full-stack web application built with Angular 17+ frontend and Node.js/Express backend.
+A local-first document-grounded AI playground built with Angular 17+, Express, and SQLite-backed retrieval state.
 
 ## Project Structure
 
@@ -18,7 +18,11 @@ A full-stack web application built with Angular 17+ frontend and Node.js/Express
 │   ├── styles.scss              # Global styles
 │   └── main.ts                   # Angular bootstrap file
 ├── server/
-│   └── index.js                  # Express server
+│   ├── routes/                   # API routes for files, QA, experiments, and agent mode
+│   ├── services/                 # Ingestion, chunking, retrieval, answering, orchestration
+│   ├── lib/                      # Config, logging, validation, prompt loading
+│   ├── prompts/                  # Backend system prompts
+│   └── index.js                  # Express server entrypoint
 ├── angular.json                  # Angular CLI configuration
 ├── tsconfig.json                 # TypeScript configuration
 ├── package.json                  # Dependencies & scripts
@@ -27,14 +31,14 @@ A full-stack web application built with Angular 17+ frontend and Node.js/Express
 
 ## Features
 
-- **Angular 17+**: Modern frontend framework with TypeScript
-- **Node.js + Express**: Backend API server
-- **CORS Enabled**: Cross-origin resource sharing configured
-- **RESTful API**: Full CRUD operations on backend
-- **Type-Safe Services**: Angular services with typed API responses
-- **Component-Based UI**: Modular and reusable components
-- **Form Validation**: Client-side form validation
-- **Responsive Design**: Mobile-friendly UI with SCSS styling
+- PDF and DOCX upload with extracted-text persistence
+- Sentence-aware chunking with overlap controls
+- Local SQLite state for documents, chunks, embeddings, runs, and agent traces
+- Deterministic local hash embeddings and extractive answers by default
+- Optional Ollama-powered embeddings and answer generation through environment config
+- Experiment comparison view for retrieval tuning
+- Agent mode with tool trace metadata
+- Legacy starter CRUD endpoints preserved at `/api/data`
 
 ## Installation
 
@@ -69,6 +73,14 @@ This command runs:
 - Angular dev server: http://localhost:4200
 - Express API server: http://localhost:3000
 
+### AI Workflow
+
+1. Open the `Document Lab` route in the app.
+2. Upload a PDF or DOCX file.
+3. Index the document with your chosen chunk settings.
+4. Ask a grounded question or compare retrieval variants.
+5. Run agent mode to inspect the tool trace.
+
 ### Start Only Backend
 
 ```bash
@@ -92,25 +104,54 @@ Frontend will run on http://localhost:4200
 - **GET** `/api/status` - Get server status
 - **GET** `/health` - Health check endpoint
 
-### Data Management
+### Document Workflow
 
-- **GET** `/api/data` - Get all data items
-- **GET** `/api/data/:id` - Get specific item
-- **POST** `/api/data` - Create new item
-  ```json
-  {
-    "name": "Item Name",
-    "description": "Item description"
-  }
-  ```
-- **PUT** `/api/data/:id` - Update item
-  ```json
-  {
-    "name": "Updated Name",
-    "description": "Updated description"
-  }
-  ```
-- **DELETE** `/api/data/:id` - Delete item
+- **POST** `/api/files/upload` - Upload PDF or DOCX
+- **GET** `/api/files` - List uploaded documents
+- **GET** `/api/files/:id` - Get document detail and chunks
+- **POST** `/api/files/:id/index` - Chunk and embed a document
+
+### Grounded QA
+
+- **POST** `/api/qa/ask` - Retrieval-grounded answer with citations
+- **POST** `/api/experiments/run` - Run baseline plus variant experiments
+- **GET** `/api/experiments/:runId` - Fetch a stored run
+- **POST** `/api/agent/ask` - Run the agentic retrieval loop
+
+### Legacy Starter CRUD
+
+- **GET** `/api/data`
+- **GET** `/api/data/:id`
+- **POST** `/api/data`
+- **PUT** `/api/data/:id`
+- **DELETE** `/api/data/:id`
+
+### Rate Limits By Route
+
+All API routes inherit the shared `/api` limiter, and higher-risk routes also apply a narrower per-route limiter.
+
+| Route | Purpose | Limiters Applied |
+|---|---|---|
+| `GET /api/status` | Platform status | `api` |
+| `GET /api/data` | Legacy CRUD list | `api` |
+| `GET /api/data/:id` | Legacy CRUD detail | `api` |
+| `POST /api/data` | Legacy CRUD create | `api` |
+| `PUT /api/data/:id` | Legacy CRUD update | `api` |
+| `DELETE /api/data/:id` | Legacy CRUD delete | `api` |
+| `POST /api/files/upload` | File upload | `api` + `uploads` |
+| `GET /api/files` | Document list | `api` |
+| `GET /api/files/:id` | Document detail | `api` |
+| `POST /api/files/:id/index` | Chunk and embed a document | `api` + `answers` |
+| `POST /api/qa/ask` | Grounded question answering | `api` + `answers` |
+| `POST /api/experiments/run` | Multi-run comparison | `api` + `answers` |
+| `GET /api/experiments/:runId` | Run detail | `api` |
+| `POST /api/agent/ask` | Agentic retrieval loop | `api` + `answers` |
+
+Limiter defaults are currently:
+
+- `api`: 120 requests per 60 seconds
+- `uploads`: 12 requests per 60 seconds
+- `answers`: 30 requests per 60 seconds
 
 ## Building for Production
 
@@ -122,15 +163,38 @@ npm run build
 
 Output will be in `dist/context-playground/`
 
-### Production Considerations
+### Runtime Configuration
 
-- Replace in-memory data store with a real database
-- Implement authentication & authorization
-- Add error handling and logging
-- Set up environment variables
-- Configure HTTPS
-- Implement rate limiting
-- Add request validation middleware
+Optional environment variables:
+
+```bash
+PORT=3000
+ANGULAR_ORIGIN=http://localhost:4200
+EMBEDDING_PROVIDER=hash
+ANSWER_PROVIDER=extractive
+OLLAMA_BASE_URL=http://127.0.0.1:11434
+OLLAMA_EMBED_MODEL=nomic-embed-text
+OLLAMA_CHAT_MODEL=llama3.1:8b
+API_RATE_LIMIT_WINDOW_MS=60000
+API_RATE_LIMIT_MAX=120
+UPLOAD_RATE_LIMIT_MAX=12
+ANSWER_RATE_LIMIT_MAX=30
+MAX_UPLOAD_BYTES=15728640
+```
+
+Example stricter local hardening profile:
+
+```bash
+PORT=3000
+ANGULAR_ORIGIN=http://localhost:4200
+EMBEDDING_PROVIDER=hash
+ANSWER_PROVIDER=extractive
+API_RATE_LIMIT_WINDOW_MS=60000
+API_RATE_LIMIT_MAX=80
+UPLOAD_RATE_LIMIT_MAX=8
+ANSWER_RATE_LIMIT_MAX=20
+MAX_UPLOAD_BYTES=10485760
+```
 
 ## Testing
 
@@ -139,6 +203,33 @@ Run unit tests:
 ```bash
 ng test
 ```
+
+Run all backend tests with one command:
+
+```bash
+npm run test:server
+```
+
+Run the full local verification pass for backend tests plus the Angular production build:
+
+```bash
+npm run verify
+```
+
+Run only the app-level negative and happy-path integration tests when you want to isolate HTTP workflow coverage:
+
+```bash
+npm run test:server:integration
+```
+
+The consolidated backend command currently covers:
+
+- service-level unit tests for chunking and retrieval ranking
+- app-level integration tests for upload -> index -> ask
+- negative-path integration tests for invalid file type, oversized upload, low-confidence fallback, and rate-limit exhaustion
+- schema-validation integration tests for `/api/files/:id/index`, `/api/qa/ask`, `/api/agent/ask`, and `/api/experiments/run`
+
+During backend test runs, request lifecycle logging is suppressed automatically when `NODE_ENV=test` so CI output stays readable.
 
 ## Usage
 
@@ -184,14 +275,10 @@ ANGULAR_PORT=4200
 
 ## Next Steps
 
-1. **Database Integration**: Add MongoDB, PostgreSQL, or SQLite
-2. **Authentication**: Implement JWT or OAuth
-3. **Real-time Updates**: Add WebSocket support
-4. **File Upload**: Implement file handling
-5. **Advanced Forms**: Add dynamic form generation
-6. **State Management**: Integrate NgRx or Akita
-7. **Testing**: Add Jasmine/Karma tests
-8. **Deployment**: Deploy to AWS, Vercel, Heroku, etc.
+1. Replace the default hash/extractive providers with Ollama in local development.
+2. Add queue-based async indexing retries.
+3. Add unit tests for chunking and retrieval ranking.
+4. Add rate limits and upload quotas.
 
 ## License
 

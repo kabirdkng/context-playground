@@ -1,10 +1,13 @@
 <div class="app-container">
   <nav class="navbar">
     <div class="container">
-      <div class="brand">{{ title }}</div>
+      <div class="brand">
+        <span>Context Playground</span>
+        <small>Local-first grounded AI lab</small>
+      </div>
       <ul class="nav-links">
-        <li><a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Home</a></li>
-        <li><a routerLink="/data" routerLinkActive="active">Data</a></li>
+        <li><a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Overview</a></li>
+        <li><a routerLink="/data" routerLinkActive="active">Document Lab</a></li>
       </ul>
     </div>
   </nav>
@@ -14,6 +17,6 @@
   </main>
 
   <footer class="footer">
-    <p>&copy; 2024 Context Playground - Powered by Angular & Node.js</p>
+    <p>Upload. Parse. Chunk. Retrieve. Answer. Compare. Trace.</p>
   </footer>
 </div>

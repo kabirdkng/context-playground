@@ -1,25 +1,78 @@
 <div class="container">
-  <div class="dashboard">
-    <h1>Welcome to Context Playground</h1>
-    <p>This is an Angular application with server-side control capabilities.</p>
+  <section class="dashboard-hero">
+    <div>
+      <p class="eyebrow">Document-Grounded AI Workflow</p>
+      <h1>Context Playground now runs an upload-to-answer local stack.</h1>
+      <p class="lede">
+        Upload PDF or DOCX content, index sentence-aware chunks, compare retrieval settings,
+        and inspect agent traces before moving to cloud dependencies.
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" routerLink="/data">Open Document Lab</a>
+        <button class="btn btn-secondary" (click)="checkServerStatus()">Refresh Platform State</button>
+      </div>
+    </div>
 
     <div class="status-card" [class.online]="serverStatus === 'Online'" [class.offline]="serverStatus === 'Offline'">
-      <h2>Server Status</h2>
+      <h2>Platform Status</h2>
       <p class="status">{{ serverStatus }}</p>
       <p class="message">{{ statusMessage }}</p>
-      <button class="btn btn-primary" (click)="checkServerStatus()">Refresh Status</button>
+      <div class="status-meta" *ngIf="status as currentStatus">
+        <span>{{ currentStatus.providers.embeddings }} embeddings</span>
+        <span>{{ currentStatus.providers.answers }} answers</span>
+      </div>
     </div>
+  </section>
 
-    <div class="features">
-      <h2>Features</h2>
-      <ul>
-        <li>✓ Angular 17+ Frontend</li>
-        <li>✓ Node.js/Express Backend</li>
-        <li>✓ RESTful API Integration</li>
-        <li>✓ CORS Enabled</li>
-        <li>✓ Type-safe Services</li>
-        <li>✓ Routing & Navigation</li>
+  <section class="metrics-grid" *ngIf="status as currentStatus">
+    <article>
+      <span>Documents</span>
+      <strong>{{ currentStatus.counts.documentCount }}</strong>
+    </article>
+    <article>
+      <span>Indexed</span>
+      <strong>{{ currentStatus.counts.indexedCount }}</strong>
+    </article>
+    <article>
+      <span>Runs</span>
+      <strong>{{ currentStatus.counts.runCount }}</strong>
+    </article>
+    <article>
+      <span>Providers</span>
+      <strong>{{ currentStatus.providers.embeddings }} / {{ currentStatus.providers.answers }}</strong>
+    </article>
+  </section>
+
+  <section class="feature-panels">
+    <article>
+      <h2>Build Order</h2>
+      <ol>
+        <li>Upload and parse documents locally</li>
+        <li>Chunk and index searchable evidence</li>
+        <li>Ask grounded questions with citations</li>
+        <li>Compare retrieval settings side by side</li>
+        <li>Trace the agent tool loop</li>
+      </ol>
+    </article>
+
+    <article>
+      <h2>Live Repository State</h2>
+      <p *ngIf="documents.length === 0">No documents uploaded yet.</p>
+      <ul *ngIf="documents.length > 0">
+        <li *ngFor="let document of documents | slice:0:4">
+          <strong>{{ document.originalName }}</strong>
+          <span>{{ document.status }} · {{ document.chunkCount }} chunks</span>
+        </li>
       </ul>
-    </div>
-  </div>
+    </article>
+
+    <article>
+      <h2>Hardening Snapshot</h2>
+      <ul>
+        <li><strong>Validation:</strong> request schemas cover upload, QA, experiments, and agent mode.</li>
+        <li><strong>Safety:</strong> route-level rate limits protect uploads and answer-heavy endpoints.</li>
+        <li><strong>Verification:</strong> backend tests and production build run through a single verify command.</li>
+      </ul>
+    </article>
+  </section>
 </div>

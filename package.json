@@ -8,7 +8,10 @@
     "dev:server": "node server/index.js",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "test:server": "node --test server/**/*.test.js server/*.integration.test.js",
+    "test:server:integration": "node --test server/**/*.integration.test.js",
+    "verify": "npm run test:server && npm run build"
   },
   "private": true,
   "dependencies": {
@@ -25,7 +28,13 @@
     "zone.js": "^0.14.0",
     "express": "^4.18.2",
     "cors": "^2.8.5",
-    "axios": "^1.6.2"
+    "axios": "^1.6.2",
+    "better-sqlite3": "^12.1.1",
+    "express-rate-limit": "^8.1.0",
+    "mammoth": "^1.9.1",
+    "multer": "^2.0.2",
+    "pdf-parse": "^1.1.1",
+    "zod": "^4.1.5"
   },
   "devDependencies": {
     "@angular-devkit/build-angular": "^17.0.0",
@@ -33,6 +42,7 @@
     "@angular/compiler-cli": "^17.0.0",
     "@types/express": "^4.17.21",
     "@types/node": "^20.0.0",
+    "supertest": "^7.1.4",
     "typescript": "^5.2.0",
     "concurrently": "^8.2.2"
   }
